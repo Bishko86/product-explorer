@@ -1,0 +1,88 @@
+<!-- UI layer — already implemented, DO NOT MODIFY. Your workspace: src/app/api/products-api.ts -->
+
+<header class="header">
+  <div>
+    <h1>Product Explorer</h1>
+    <p class="subtitle">Live-coding task · implement the data layer in <code>src/app/api/products-api.ts</code></p>
+  </div>
+  <button class="btn" (click)="reload()" [disabled]="loading()">Reload</button>
+</header>
+
+@if (loading()) {
+  <div class="state">
+    <div class="spinner" aria-label="Loading"></div>
+    <p>Loading products…</p>
+  </div>
+} @else if (loadError(); as error) {
+  <div class="state state--error">
+    <p class="state__title">Couldn't load products</p>
+    <p class="state__detail">{{ error }}</p>
+    <button class="btn" (click)="reload()">Try again</button>
+  </div>
+} @else if (products(); as all) {
+  <section class="controls">
+    <input
+      class="control control--search"
+      type="search"
+      placeholder="Search by title…"
+      [value]="search()"
+      (input)="onSearch($event)"
+    />
+
+    @if (categories(); as cats) {
+      @if (cats.ok) {
+        <select class="control" (change)="onCategory($event)">
+          <option value="">All categories</option>
+          @for (cat of cats.value; track cat) {
+            <option [value]="cat" [selected]="cat === category()">{{ cat }}</option>
+          }
+        </select>
+      } @else {
+        <span class="hint" title="{{ cats.message }}">⚠ {{ cats.message }}</span>
+      }
+    }
+  </section>
+
+  @if (filtered(); as result) {
+    @if (!result.ok) {
+      <p class="hint hint--block">⚠ {{ result.message }} — showing all {{ all.length }} products unfiltered.</p>
+    }
+  }
+
+  <section class="stats">
+    @if (stats(); as st) {
+      @if (st.ok) {
+        <span class="stats__item"><strong>{{ st.value.count }}</strong> products</span>
+        <span class="stats__item">avg price <strong>{{ st.value.averagePrice | currency: 'USD' }}</strong></span>
+        <span class="stats__item">top rated <strong>{{ st.value.topRated ?? '—' }}</strong></span>
+      } @else {
+        <span class="hint">⚠ {{ st.message }}</span>
+      }
+    }
+  </section>
+
+  @if (visible().length === 0) {
+    <div class="state">
+      <p>No products match your filters.</p>
+    </div>
+  } @else {
+    <ul class="grid">
+      @for (product of visible(); track product.id) {
+        <li class="card">
+          <img class="card__img" [src]="product.thumbnail" [alt]="product.title" loading="lazy" />
+          <div class="card__body">
+            <span class="card__category">{{ product.category }}</span>
+            <h2 class="card__title">{{ product.title }}</h2>
+            @if (product.brand) {
+              <p class="card__brand">{{ product.brand }}</p>
+            }
+            <div class="card__meta">
+              <span class="card__price">{{ product.price | currency: 'USD' }}</span>
+              <span class="card__rating">★ {{ product.rating | number: '1.1-1' }}</span>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}
